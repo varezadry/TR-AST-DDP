@@ -4,204 +4,203 @@
 #include <unistd.h>
 #include <time.h>
 
-#define MAX_USERS 10 
+#define MAX_USERS 10
 #define MAX_STR_LEN 50
 #define MAX_KATA 100
-
-struct Dokter {
-    char nama[MAX_STR_LEN];
-    int tarif;
-};
-
-struct Kata {
-    char kata[MAX_STR_LEN];
-    char definisi[255];
-};
+#define MAX_DEF_LEN 255
+#define JUMLAH_DOKTER 3
 
 static char usernames[MAX_USERS][MAX_STR_LEN];
 static char passwords[MAX_USERS][MAX_STR_LEN];
 static int jumlahUserTerdaftar = 0;
 
-struct Dokter daftarDokter[] = {
-    {"Dr. Budi", 150000},
-    {"Dr. Ani", 175000},
-    {"Dr. Citra", 200000}
-};
-const int jumlahDokter = 3;
+const char namaDokter[JUMLAH_DOKTER][MAX_STR_LEN] = {"Dr. Budi", "Dr. Ani", "Dr. Citra"};
+const int tarifDokter[JUMLAH_DOKTER] = {150000, 175000, 200000};
 
-struct Kata kamus[MAX_KATA];
+char daftarKata[MAX_KATA][MAX_STR_LEN];
+char daftarDefinisi[MAX_KATA][MAX_DEF_LEN];
 int jumlahKata = 0;
 
 void cetak_progress_bar(int progres, int total);
-void inisialisasiDataAwal();
-void clearScreen();
-void pressEnterToContinue();
+void inisialisasiDataAwal(void);
+void clearScreen(void);
+void pressEnterToContinue(void);
+void bacaString(const char *prompt, char *tujuan, int ukuran);
+int getValidInt(const char *prompt);
+int cariIndeksUser(const char *username);
+int cariIndeksKata(const char *kata);
 
-int fungsiRegistrasi();
-int fungsiLogin();
-void menuLoginRegister();
+void fungsiRegistrasi(void);
+int fungsiLogin(void);
+void menuLoginRegister(void);
 
-int getValidInt(const char* prompt);
+void menuUtama(void);
+void fiturKlinik(void);
+void fiturPolaRumah(void);
+void fiturBatuGuntingKertas(void);
+void subMenuKamus(void);
+void tambahKata(void);
+void cariKata(void);
 
-void menuUtama();
-void fiturKlinik();
-void fiturPolaRumah();
-void fiturBatuGuntingKertas();
-void subMenuKamus();
-void tambahKata();
-void cariKata();
-
-void cetak_progress_bar(int progres, int total){
+void cetak_progress_bar(int progres, int total) {
     int bar = 25;
     int jumlah = (progres * bar) / total;
     int persentase = (progres * 100) / total;
 
     printf("\r[");
-    for (int i = 0; i < jumlah; i++){
-        printf("=");}
-    for (int i = jumlah; i < bar; i++){
-        printf(" ");}
+    for (int i = 0; i < bar; i++) {
+        printf("%c", i < jumlah ? '=' : ' ');
+    }
     printf("] %d%%", persentase);
     fflush(stdout);
 }
 
-void inisialisasiDataAwal() {
+void inisialisasiDataAwal(void) {
     strcpy(usernames[0], "kheef");
     strcpy(passwords[0], "123");
-    
     strcpy(usernames[1], "reza");
     strcpy(passwords[1], "456");
-    
     strcpy(usernames[2], "wibi");
     strcpy(passwords[2], "111");
     jumlahUserTerdaftar = 3;
 }
 
-void pressEnterToContinue() {
-    printf("\nTekan Enter untuk melanjutkan...");
-    int c;
-    while ((c = getchar()) != '\n' && c != EOF) {}
-    getchar();
+void clearScreen(void) {
+#ifdef _WIN32
+    system("cls");
+#else
+    printf("\033[2J\033[H");
+    fflush(stdout);
+#endif
 }
 
-int getValidInt(const char* prompt) {
-    int nilai;
+void bacaString(const char *prompt, char *tujuan, int ukuran) {
+    printf("%s", prompt);
+    fflush(stdout);
+
+    if (fgets(tujuan, ukuran, stdin) == NULL) {
+        exit(0);
+    }
+
+    if (strchr(tujuan, '\n') == NULL) {
+        int c;
+        while ((c = getchar()) != '\n' && c != EOF) {}
+    }
+    tujuan[strcspn(tujuan, "\n")] = '\0';
+}
+
+void pressEnterToContinue(void) {
+    char buffer[8];
+    bacaString("\nTekan Enter untuk melanjutkan...", buffer, sizeof(buffer));
+}
+
+int getValidInt(const char *prompt) {
     char buffer[256];
     char sisa;
+    int nilai;
 
     while (1) {
-        printf("%s", prompt);
-        if (fgets(buffer, sizeof(buffer), stdin) != NULL) {
-            if (sscanf(buffer, "%d%c", &nilai, &sisa) == 2 && sisa == '\n') {
-                return nilai;
-            } else if (sscanf(buffer, "%d", &nilai) == 1 && buffer[strlen(buffer)-1] == '\n') {
-                return nilai;
-            }
+        bacaString(prompt, buffer, sizeof(buffer));
+        /* Valid hanya jika ada angka tanpa karakter lain di belakangnya */
+        if (sscanf(buffer, "%d %c", &nilai, &sisa) == 1) {
+            return nilai;
         }
         printf("Input tidak valid. Harap masukkan angka saja.\n");
-        if (feof(stdin)) {
-            exit(0); 
-        }
     }
 }
 
-int fungsiRegistrasi() {
-    if (jumlahUserTerdaftar >= MAX_USERS) {
-        printf("\nMaaf, kuota pendaftaran (%d user) sudah penuh!\n", MAX_USERS);
-        return 0;
+int cariIndeksUser(const char *username) {
+    for (int i = 0; i < jumlahUserTerdaftar; i++) {
+        if (strcmp(username, usernames[i]) == 0) {
+            return i;
+        }
     }
+    return -1;
+}
 
+int cariIndeksKata(const char *kata) {
+    for (int i = 0; i < jumlahKata; i++) {
+        if (strcmp(kata, daftarKata[i]) == 0) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+void fungsiRegistrasi(void) {
     char inputUser[MAX_STR_LEN];
     char inputPass[MAX_STR_LEN];
-    int userDuplikat = 0;
 
     clearScreen();
     printf("=====================================\n");
     printf("|           REGISTRASI AKUN         |\n");
     printf("=====================================\n");
-    
-    while(getchar() != '\n'); 
 
-    printf("Masukkan Username Baru (Maks. %d karakter): ", MAX_STR_LEN - 1);
-    scanf("%s", inputUser);
-
-    for (int i = 0; i < jumlahUserTerdaftar; i++) {
-        if (strcmp(inputUser, usernames[i]) == 0) {
-            userDuplikat = 1;
-            break;
-        }
+    if (jumlahUserTerdaftar >= MAX_USERS) {
+        printf("\nMaaf, kuota pendaftaran (%d user) sudah penuh!\n", MAX_USERS);
+        return;
     }
 
-    if (userDuplikat) {
+    bacaString("Masukkan Username Baru (Maks. 49 karakter): ", inputUser, sizeof(inputUser));
+    if (inputUser[0] == '\0') {
+        printf("\nERROR: Username tidak boleh kosong.\n");
+        return;
+    }
+    if (cariIndeksUser(inputUser) != -1) {
         printf("\nERROR: Username '%s' sudah terdaftar. Pendaftaran gagal.\n", inputUser);
-        return 0;
+        return;
     }
 
-    printf("Masukkan Password Baru (Maks. %d karakter): ", MAX_STR_LEN - 1);
-    scanf("%s", inputPass);
+    bacaString("Masukkan Password Baru (Maks. 49 karakter): ", inputPass, sizeof(inputPass));
+    if (inputPass[0] == '\0') {
+        printf("\nERROR: Password tidak boleh kosong.\n");
+        return;
+    }
 
     strcpy(usernames[jumlahUserTerdaftar], inputUser);
     strcpy(passwords[jumlahUserTerdaftar], inputPass);
-    
     jumlahUserTerdaftar++;
 
     printf("\nREGISTRASI BERHASIL!\n");
     printf("Username '%s' telah ditambahkan. Silakan Login.\n", inputUser);
-    
-    return 1;
 }
 
-int fungsiLogin() {
+int fungsiLogin(void) {
     char inputUser[MAX_STR_LEN];
     char inputPass[MAX_STR_LEN];
-    int percobaan = 0;
-    int maksPercobaan = 3;
-    int userDitemukan = 0;
-    
-    while(getchar() != '\n');
+    const int maksPercobaan = 3;
 
-    do {
+    for (int percobaan = 1; percobaan <= maksPercobaan; percobaan++) {
         clearScreen();
         printf("=====================================\n");
         printf("|            LOGIN AKUN             |\n");
         printf("=====================================\n");
-        printf("Percobaan ( %d / %d ) | Total User Terdaftar: %d\n\n", 
-               percobaan + 1, maksPercobaan, jumlahUserTerdaftar);
-        
-        printf("Masukkan Username: ");
-        scanf("%s", inputUser);
+        printf("Percobaan ( %d / %d ) | Total User Terdaftar: %d\n\n",
+               percobaan, maksPercobaan, jumlahUserTerdaftar);
 
-        printf("Masukkan Password: ");
-        scanf("%s", inputPass);
+        bacaString("Masukkan Username: ", inputUser, sizeof(inputUser));
+        bacaString("Masukkan Password: ", inputPass, sizeof(inputPass));
 
-        userDitemukan = 0;
-
-        for (int i = 0; i < jumlahUserTerdaftar; i++) {
-            if (strcmp(inputUser, usernames[i]) == 0 && strcmp(inputPass, passwords[i]) == 0) {
-                userDitemukan = 1; 
-                break;
-            }
-        }
-
-        if (userDitemukan) {
+        int indeks = cariIndeksUser(inputUser);
+        if (indeks != -1 && strcmp(inputPass, passwords[indeks]) == 0) {
             printf("\nLogin berhasil! Selamat datang, %s.\n", inputUser);
             pressEnterToContinue();
             return 1;
-        } else {
-            printf("\nERROR: Username atau password salah!\n");
-            percobaan++;
         }
-        
-    } while (percobaan < maksPercobaan);
+
+        printf("\nERROR: Username atau password salah!\n");
+        if (percobaan < maksPercobaan) {
+            pressEnterToContinue();
+        }
+    }
 
     printf("\nAnda gagal login %d kali. Program berhenti.\n", maksPercobaan);
     pressEnterToContinue();
     return 0;
 }
 
-void menuLoginRegister() {
+void menuLoginRegister(void) {
     int pilihan;
-    int loggedIn = 0;
 
     do {
         clearScreen();
@@ -213,46 +212,38 @@ void menuLoginRegister() {
         printf("2. Registrasi Akun Baru\n");
         printf("0. Keluar Aplikasi\n");
         printf("-------------------------------------\n");
-        printf("Pilihan: ");
-        
-        while(getchar() != '\n');
-        printf("Masukan Pilihan yang Dipilih: ");
-        if (scanf("%d", &pilihan) != 1) {
-            printf("\nInput tidak valid! Harap masukkan angka.\n");
-            while(getchar() != '\n'); 
-            pilihan = -1;
-            pressEnterToContinue();
-            continue;
-        }
+
+        pilihan = getValidInt("Masukkan pilihan Anda (0-2): ");
 
         switch (pilihan) {
             case 1:
-                loggedIn = fungsiLogin();
-                if (loggedIn) {
-                    menuUtama();
+                if (!fungsiLogin()) {
+                    return; /* gagal 3 kali, program berhenti */
                 }
+                menuUtama();
                 break;
             case 2:
                 fungsiRegistrasi();
                 pressEnterToContinue();
                 break;
             case 0:
-                printf("\nprogram berakhir.\n");
+                printf("\nProgram berakhir.\n");
                 break;
             default:
-                printf("\nmenu tidak valid\n");
+                printf("\nMenu tidak valid.\n");
                 pressEnterToContinue();
                 break;
         }
     } while (pilihan != 0);
 }
 
-void menuUtama() {
-    int pilihan = 0;
-    while (pilihan != 5) {
+void menuUtama(void) {
+    int pilihan;
+
+    do {
         clearScreen();
         printf("==============================================\n");
-        printf("|         PROGRAM MENU UTAMA (KELOMPOK 4)    |\n");
+        printf("|      PROGRAM MENU UTAMA (KELOMPOK 4)       |\n");
         printf("==============================================\n");
         printf("1. Fitur Klinik (Biaya Konsultasi)\n");
         printf("2. Fitur Pola Grafis (Rumah)\n");
@@ -260,15 +251,17 @@ void menuUtama() {
         printf("4. Fitur Kamus Sederhana\n");
         printf("5. Logout & Kembali ke Menu Login\n");
         printf("----------------------------------------------\n");
-        
+
         pilihan = getValidInt("Masukkan pilihan Anda (1-5): ");
 
         switch (pilihan) {
             case 1:
                 fiturKlinik();
+                pressEnterToContinue();
                 break;
             case 2:
                 fiturPolaRumah();
+                pressEnterToContinue();
                 break;
             case 3:
                 fiturBatuGuntingKertas();
@@ -278,110 +271,89 @@ void menuUtama() {
                 break;
             case 5:
                 printf("\nAnda telah logout. Kembali ke menu login/registrasi.\n");
-                return;
+                pressEnterToContinue();
+                break;
             default:
                 printf("\nPilihan tidak valid. Silakan coba lagi.\n");
                 pressEnterToContinue();
                 break;
         }
-
-        if (pilihan != 5) {
-            pressEnterToContinue();
-        }
-    }
+    } while (pilihan != 5);
 }
 
-void fiturKlinik() {
+void fiturKlinik(void) {
     const int WAKTU_PER_PASIEN = 15;
     int pilihanDokter, jumlahPasien;
-    long totalBiaya;
-    int estimasiWaktu;
 
     clearScreen();
     printf("==============================================\n");
     printf("|       Fitur Klinik - Biaya Konsultasi      |\n");
     printf("==============================================\n");
     printf("Daftar Dokter (Nama & Tarif):\n");
-
-    for (int i = 0; i < jumlahDokter; i++) {
-        printf("%d. %s - Rp %d\n", i + 1, daftarDokter[i].nama, daftarDokter[i].tarif);
+    for (int i = 0; i < JUMLAH_DOKTER; i++) {
+        printf("%d. %s - Rp %d\n", i + 1, namaDokter[i], tarifDokter[i]);
     }
     printf("----------------------------------------------\n");
 
     while (1) {
         pilihanDokter = getValidInt("Pilih dokter (1-3): ");
-        if (pilihanDokter >= 1 && pilihanDokter <= jumlahDokter) {
-            break;
-        } else {
-            printf("Pilihan tidak valid. Harap pilih antara 1 dan %d.\n", jumlahDokter);
-        }
+        if (pilihanDokter >= 1 && pilihanDokter <= JUMLAH_DOKTER) break;
+        printf("Pilihan tidak valid. Harap pilih antara 1 dan %d.\n", JUMLAH_DOKTER);
     }
 
     while (1) {
-        jumlahPasien = getValidInt("Masukkan jumlah pasien sederhana: ");
-        if (jumlahPasien > 0) {
-            break;
-        } else {
-            printf("Jumlah pasien harus lebih dari 0.\n");
-        }
+        jumlahPasien = getValidInt("Masukkan jumlah pasien (1-1000): ");
+        if (jumlahPasien >= 1 && jumlahPasien <= 1000) break;
+        printf("Jumlah pasien harus antara 1 dan 1000.\n");
     }
 
-    totalBiaya = (long)daftarDokter[pilihanDokter - 1].tarif * jumlahPasien;
-    estimasiWaktu = jumlahPasien * WAKTU_PER_PASIEN;
+    int indeks = pilihanDokter - 1;
+    long long totalBiaya = (long long)tarifDokter[indeks] * jumlahPasien;
 
     printf("\n--- Hasil Perhitungan ---\n");
-    printf("Dokter yang dipilih : %s\n", daftarDokter[pilihanDokter - 1].nama);
-    printf("Jumlah pasien       : %d\n", jumlahPasien);
-    printf("Total Biaya         : Rp %ld\n", totalBiaya);
-    printf("Estimasi Waktu Tunggu: %d menit\n", estimasiWaktu);
+    printf("Dokter yang dipilih   : %s\n", namaDokter[indeks]);
+    printf("Jumlah pasien         : %d\n", jumlahPasien);
+    printf("Total Biaya           : Rp %lld\n", totalBiaya);
+    printf("Estimasi Waktu Tunggu : %d menit\n", jumlahPasien * WAKTU_PER_PASIEN);
 }
 
-void fiturPolaRumah() {
+void fiturPolaRumah(void) {
     int tinggi;
-    char karakter;
-    
+    char input[16];
+
     clearScreen();
     printf("==============================================\n");
     printf("|          Fitur Pola Grafis (Rumah)         |\n");
     printf("==============================================\n");
 
     while (1) {
-        tinggi = getValidInt("Masukkan tinggi rumah (minimal 5): ");
-        if (tinggi >= 5) {
-            break;
-        } else {
-            printf("Tinggi minimal adalah 5 agar bentuknya proporsional.\n");
-        }
+        tinggi = getValidInt("Masukkan tinggi rumah (5-30): ");
+        if (tinggi >= 5 && tinggi <= 30) break;
+        printf("Tinggi harus antara 5 dan 30.\n");
     }
 
-    printf("Masukkan karakter penyusun (misal:#,*,dll): ");
-    while(getchar() != '\n');
-    printf("masukan karakter yang dipilih: ");
-    karakter = getchar();
-    
-    while(getchar() != '\n'); 
-    
-    printf("\n--- Pola Rumah ---\n");
+    do {
+        bacaString("Masukkan karakter penyusun (misal: # atau *): ", input, sizeof(input));
+    } while (input[0] == '\0' || input[0] == ' ');
+    char karakter = input[0];
 
-    printf("\033[31m"); 
+    printf("\n--- Pola Rumah ---\n");
+    printf("\033[31m");
     for (int i = 0; i < tinggi; i++) {
-        for (int j = 0; j < tinggi - i - 1; j++) {
-            printf(" ");
-        }
-        for (int k = 0; k < 2 * i + 1; k++) {
-            printf("%c", karakter);
-        }
+        for (int j = 0; j < tinggi - i - 1; j++) printf(" ");
+        for (int k = 0; k < 2 * i + 1; k++) printf("%c", karakter);
         printf("\n");
     }
-    printf("\033[0m");
+
+    int lebar = 2 * tinggi - 3;
+    int tengah = lebar / 2;
+    int setengahPintu = tinggi / 4;
 
     printf("\033[33m");
     for (int i = 0; i < tinggi; i++) {
         printf(" ");
-        for (int j = 0; j < (2 * tinggi - 3); j++) {
-            if (i >= tinggi / 2 && 
-                j > (2 * tinggi - 3) / 2 - (tinggi / 4) && 
-                j < (2 * tinggi - 3) / 2 + (tinggi / 4) + 1) {
+        for (int j = 0; j < lebar; j++) {
+            if (i >= tinggi / 2 && abs(j - tengah) <= setengahPintu) {
                 printf("\033[34m%c\033[33m", karakter);
             } else {
                 printf("%c", karakter);
@@ -392,56 +364,46 @@ void fiturPolaRumah() {
     printf("\033[0m");
 }
 
-void fiturBatuGuntingKertas() {
-    int pilihanUser, pilihanKomp;
-    char mainLagi;
+void fiturBatuGuntingKertas(void) {
+    const char *namaPilihan[] = {"", "Batu", "Gunting", "Kertas"};
+    char jawaban[16];
 
     do {
+        int pilihanUser;
+
         clearScreen();
         printf("==============================================\n");
         printf("|        Game Batu - Gunting - Kertas        |\n");
         printf("==============================================\n");
-        printf("1. Batu\n");
-        printf("2. Gunting\n");
-        printf("3. Kertas\n");
+        printf("1. Batu\n2. Gunting\n3. Kertas\n");
         printf("----------------------------------------------\n");
 
         while (1) {
             pilihanUser = getValidInt("Masukkan pilihan Anda (1-3): ");
-            if (pilihanUser >= 1 && pilihanUser <= 3) {
-                break;
-            } else {
-                printf("Pilihan tidak valid. Harap pilih antara 1 dan 3.\n");
-            }
+            if (pilihanUser >= 1 && pilihanUser <= 3) break;
+            printf("Pilihan tidak valid. Harap pilih antara 1 dan 3.\n");
         }
 
-        pilihanKomp = (rand() % 3) + 1;
-
-        const char* namaPilihan[] = {"", "Batu", "Gunting", "Kertas"};
+        int pilihanKomp = (rand() % 3) + 1;
         printf("\nAnda memilih    : %s\n", namaPilihan[pilihanUser]);
         printf("Komputer memilih: %s\n", namaPilihan[pilihanKomp]);
 
         if (pilihanUser == pilihanKomp) {
             printf("\n--- HASIL: SERI! ---\n");
-        } else if ((pilihanUser == 1 && pilihanKomp == 2) ||
-                   (pilihanUser == 2 && pilihanKomp == 3) ||
-                   (pilihanUser == 3 && pilihanKomp == 1)) {
+        } else if (pilihanKomp == pilihanUser % 3 + 1) {
             printf("\n--- HASIL: Anda MENANG! ---\n");
         } else {
             printf("\n--- HASIL: Anda KALAH! ---\n");
         }
 
-        printf("\nApakah Anda ingin bermain lagi? (y/n): ");
-        while(getchar() != '\n');
-        scanf(" %c", &mainLagi);
-        while(getchar() != '\n');
-
-    } while (mainLagi == 'y' || mainLagi == 'Y');
+        bacaString("\nApakah Anda ingin bermain lagi? (y/n): ", jawaban, sizeof(jawaban));
+    } while (jawaban[0] == 'y' || jawaban[0] == 'Y');
 }
 
-void subMenuKamus() {
-    int pilihan = 0;
-    while (pilihan != 3) {
+void subMenuKamus(void) {
+    int pilihan;
+
+    do {
         clearScreen();
         printf("==============================================\n");
         printf("|           Fitur Kamus Sederhana            |\n");
@@ -451,7 +413,7 @@ void subMenuKamus() {
         printf("2. Cari Kata\n");
         printf("3. Kembali ke Menu Utama\n");
         printf("----------------------------------------------\n");
-        
+
         pilihan = getValidInt("Masukkan pilihan Anda (1-3): ");
 
         switch (pilihan) {
@@ -470,10 +432,13 @@ void subMenuKamus() {
                 pressEnterToContinue();
                 break;
         }
-    }
+    } while (pilihan != 3);
 }
 
-void tambahKata() {
+void tambahKata(void) {
+    char kataBaru[MAX_STR_LEN];
+    char definisiBaru[MAX_DEF_LEN];
+
     clearScreen();
     printf("--- Tambah Kata Baru ---\n");
 
@@ -482,24 +447,31 @@ void tambahKata() {
         return;
     }
 
-    while(getchar() != '\n'); 
+    bacaString("Masukkan kata baru: ", kataBaru, sizeof(kataBaru));
+    if (kataBaru[0] == '\0') {
+        printf("Kata tidak boleh kosong.\n");
+        return;
+    }
+    if (cariIndeksKata(kataBaru) != -1) {
+        printf("Kata '%s' sudah ada di kamus.\n", kataBaru);
+        return;
+    }
 
-    printf("Masukkan kata baru: ");
-    fgets(kamus[jumlahKata].kata, sizeof(kamus[jumlahKata].kata), stdin);
-    kamus[jumlahKata].kata[strcspn(kamus[jumlahKata].kata, "\n")] = 0;
+    bacaString("Masukkan definisi: ", definisiBaru, sizeof(definisiBaru));
+    if (definisiBaru[0] == '\0') {
+        printf("Definisi tidak boleh kosong.\n");
+        return;
+    }
 
-    printf("Masukkan definisi: ");
-    fgets(kamus[jumlahKata].definisi, sizeof(kamus[jumlahKata].definisi), stdin);
-    kamus[jumlahKata].definisi[strcspn(kamus[jumlahKata].definisi, "\n")] = 0;
-    
+    strcpy(daftarKata[jumlahKata], kataBaru);
+    strcpy(daftarDefinisi[jumlahKata], definisiBaru);
     jumlahKata++;
 
-    printf("\nKata '%s' berhasil ditambahkan ke kamus.\n", kamus[jumlahKata-1].kata);
+    printf("\nKata '%s' berhasil ditambahkan ke kamus.\n", kataBaru);
 }
 
-void cariKata() {
+void cariKata(void) {
     char kataCari[MAX_STR_LEN];
-    int ditemukan = 0;
 
     clearScreen();
     printf("--- Cari Kata di Kamus ---\n");
@@ -509,41 +481,30 @@ void cariKata() {
         return;
     }
 
-    while(getchar() != '\n');
-
-    printf("Masukkan kata yang ingin dicari: ");
-    fgets(kataCari, sizeof(kataCari), stdin);
-    kataCari[strcspn(kataCari, "\n")] = 0;
+    bacaString("Masukkan kata yang ingin dicari: ", kataCari, sizeof(kataCari));
 
     printf("\n--- Hasil Pencarian ---\n");
-    
-    for (int i = 0; i < jumlahKata; i++) {
-        if (strcmp(kamus[i].kata, kataCari) == 0) {
-            printf("Kata     : %s\n", kamus[i].kata);
-            printf("Definisi : %s\n", kamus[i].definisi);
-            ditemukan = 1;
-            break;
-        }
-    }
-
-    if (!ditemukan) {
+    int indeks = cariIndeksKata(kataCari);
+    if (indeks != -1) {
+        printf("Kata     : %s\n", daftarKata[indeks]);
+        printf("Definisi : %s\n", daftarDefinisi[indeks]);
+    } else {
         printf("Kata '%s' tidak ditemukan dalam kamus.\n", kataCari);
     }
 }
 
-int main() {
-    int total_langkah = 100;
+int main(void) {
     printf("Memuat Data...\n");
-    for (int i = 0; i <= total_langkah; i++) {
-        cetak_progress_bar(i, total_langkah);
+    for (int i = 0; i <= 100; i++) {
+        cetak_progress_bar(i, 100);
         usleep(10000);
     }
     printf("\nSelesai Memuat!\n");
     pressEnterToContinue();
-    
+
     inisialisasiDataAwal();
-    srand(time(NULL));
-    
+    srand((unsigned)time(NULL));
+
     menuLoginRegister();
 
     return 0;
