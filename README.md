@@ -14,7 +14,7 @@ Program konsol berbahasa C dengan sistem login/registrasi dan empat fitur: kalku
 - [Struktur Kode](#struktur-kode)
 - [Batasan Program](#batasan-program)
 
-## Kelompok
+## Kelompok G30SPPG
 | No | Nama | NIM |
 |----|------|-----|
 | 1 | Gunawan Wibi | 672025100 |
