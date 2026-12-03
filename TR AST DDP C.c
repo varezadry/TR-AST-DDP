@@ -102,7 +102,6 @@ int getValidInt(const char *prompt) {
 
     while (1) {
         bacaString(prompt, buffer, sizeof(buffer));
-        /* Valid hanya jika ada angka tanpa karakter lain di belakangnya */
         if (sscanf(buffer, "%d %c", &nilai, &sisa) == 1) {
             return nilai;
         }
@@ -244,7 +243,7 @@ void menuUtama(void) {
     do {
         clearScreen();
         printf("==============================================\n");
-        printf("|      PROGRAM MENU UTAMA (KELOMPOK 4)       |\n");
+        printf("|      PROGRAM MENU UTAMA (G30SPPG)          |\n");
         printf("==============================================\n");
         printf("1. Fitur Klinik (Biaya Konsultasi)\n");
         printf("2. Fitur Pola Grafis (Rumah)\n");
