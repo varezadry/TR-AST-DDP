@@ -5,6 +5,7 @@ Program konsol berbahasa C dengan sistem login/registrasi dan empat fitur: kalku
 
 ## Daftar Isi
 
+- [Kelompok](#fitur)
 - [Fitur](#fitur)
 - [Persyaratan](#persyaratan)
 - [Kompilasi dan Menjalankan](#kompilasi-dan-menjalankan)
@@ -12,6 +13,12 @@ Program konsol berbahasa C dengan sistem login/registrasi dan empat fitur: kalku
 - [Cara Penggunaan](#cara-penggunaan)
 - [Struktur Kode](#struktur-kode)
 - [Batasan Program](#batasan-program)
+
+## Kelompok
+| No | Nama | NIM |
+|----|------|-----|
+| 1 | Gunawan Wibi | 672025100 |
+| 2 | Afrizal Hilbran | 672025105 |
 
 ## Fitur
 
