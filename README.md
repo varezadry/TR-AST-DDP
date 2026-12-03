@@ -178,3 +178,4 @@ Program menggunakan variabel global bertipe array paralel untuk menyimpan data, 
 |----|------|-----|-------|
 | 1 | Gunawan Wibi Sono | 672025100 | AST DDP C |
 | 2 | Afrizal Hilbran V.D | 672025105 | AST DDP C |
+
