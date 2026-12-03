@@ -57,8 +57,6 @@ void cetak_progress_bar(int progres, int total) {
 }
 
 void inisialisasiDataAwal(void) {
-    strcpy(usernames[0], "kheef");
-    strcpy(passwords[0], "123");
     strcpy(usernames[1], "reza");
     strcpy(passwords[1], "456");
     strcpy(usernames[2], "wibi");
